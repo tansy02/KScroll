@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kscroll">
+<title>Kscroll</title>
+<meta name="claude:search" content="A swipeable feed for learning to read and speak tourist Korean: ordering food and drinks, greetings, paying and getting around. Each full-screen card has recorded audio, a block-by-block reading view, sentence swaps and what staff say back. Includes spaced practice, a Korean menu to order from and progress tracking. Bold colour-field cards with signboard lettering, similar to flashcards or a phrasebook app.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15110f);--ink:light-dark(#1a1310,#f7f1ec);--mut:light-dark(#675a53,#b3a59c);--line:light-dark(#e2dad5,#3a322d);--up:light-dark(#f5f0ed,#241e1a);--red:light-dark(#cf2e1b,#ff7a62);--on:light-dark(#fff,#2a0a04);--ok:light-dark(#0b6e3d,#5fd397)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Gothic A1','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1,h2,h3,p{margin:0}h1,h2{font-weight:800;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+.ko{font-family:'Do Hyeon','Gothic A1','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-weight:400;word-break:keep-all;line-height:1.12}
+.mut{color:var(--mut)}[hidden]{display:none!important}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain}
+.page{max-width:720px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
+.page h1{font-size:32px;margin-bottom:6px}.page h2{font-size:21px;margin:30px 0 10px}
+.pill{background:var(--ink);color:var(--bg);border-radius:99px;padding:0 18px;font-weight:600;min-height:48px}
+.ghost{background:var(--up);border-radius:99px;padding:0 16px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<main>
+<style>
+#feed{scroll-snap-type:y mandatory}
+.card{height:100%;scroll-snap-align:start;scroll-snap-stop:always;max-width:620px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px 12px}
+.top{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut)}.top b{font-weight:600;color:var(--ink);display:flex;gap:7px;align-items:center}.top i{width:12px;height:12px;border-radius:3px}.top span{margin-left:auto}
+.card h2{font-size:clamp(22px,6.2vw,30px)}
+.stage{flex:1;min-height:0;border-radius:20px;background:var(--c);color:var(--k);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.stage>svg{flex:1 1 0;min-height:0;width:100%;display:block;pointer-events:none}.stage:has(>svg)>.in{flex:0 1 auto;padding-bottom:4px}
+.in{position:relative;flex:1;min-height:0;overflow-y:auto;padding:18px}
+.big{display:block;text-align:left;width:100%}.big .ko{display:block;font-size:var(--s)}.big .rr{display:block;font-weight:600;font-size:18px;margin-top:8px;line-height:1.3}.big .en{display:block;font-size:16px;margin-top:4px;opacity:.9}
+.acts{position:relative;display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;background:color-mix(in srgb,#000 16%,var(--c))}
+.acts button{background:var(--k);color:var(--c);border-radius:99px;padding:0 16px;font-weight:600;font-size:15px}
+.acts button.alt{background:color-mix(in srgb,var(--k) 24%,var(--c));color:var(--k)}
+.on-air{outline:3px solid currentColor;outline-offset:-3px}
+.say{font-size:15.5px;line-height:1.45;min-height:4.4em}
+.tabs{display:flex;gap:7px}.tabs button{flex:1;border:1.5px solid var(--line);border-radius:12px;font-size:14.5px;font-weight:600;color:var(--mut);min-height:46px}
+.tabs button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tabs .save{flex:0 0 46px;display:grid;place-items:center}.save svg{width:20px;fill:none;stroke:currentColor;stroke-width:2}.save[aria-pressed=true]{color:var(--red)}.save[aria-pressed=true] svg{fill:currentColor}
+.tiles{display:flex;flex-wrap:wrap;gap:8px}.tiles button{background:color-mix(in srgb,var(--k) 14%,var(--c));border-radius:12px;padding:8px 10px;min-width:58px;text-align:center;flex:0 0 auto}
+.tiles .ko{font-size:34px;display:block}.tiles small{font-size:14px;font-weight:600}
+.tiles [aria-pressed=true]{background:var(--k);color:var(--c)}
+.tiles br{flex-basis:100%}.gap{flex-basis:100%;height:0}
+.lets .tiles button{flex:1 1 28%;padding:10px 6px}.lets .ko{font-size:44px}.lets em{display:block;font-style:normal;font-size:13px;line-height:1.25;opacity:.88}
+.jamo{margin-top:14px;font-size:16px;line-height:1.5}.jamo .ko{font-size:26px}.jamo p+p{margin-top:4px}
+.rows{display:grid;gap:8px}.rows button{text-align:left;background:color-mix(in srgb,var(--k) 14%,var(--c));border-radius:14px;padding:10px 14px}
+.rows .ko{font-size:24px;display:block}.rows small{font-size:14.5px;display:block;line-height:1.35;margin-top:2px}
+.bubble{background:var(--k);color:var(--c);border-radius:18px 18px 18px 4px;padding:14px 16px;text-align:left;margin:6px 0 16px}.bubble .ko{font-size:28px;display:block}.bubble small{font-size:15px;display:block;margin-top:4px}
+.tip{font-size:17px;line-height:1.5}
+.ask{font-size:16px;color:var(--mut)}
+.opts{display:grid;gap:8px}.opts button{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;text-align:left;font-weight:600;min-height:50px;line-height:1.3}
+.opts .ko{font-size:22px}.opts .good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}.opts .bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--bg))}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fb{font-size:15.5px;min-height:3em}
+.empty{margin:auto;text-align:center;font-weight:600;font-size:18px}
+</style>
+<div class="view" id="feed" tabindex="-1"></div>
+
+<div class="view" id="explore" hidden><div class="page">
+<style>
+.top4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.top4 button{background:var(--c);color:var(--k);border-radius:16px;padding:14px;text-align:left;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;font-weight:800;font-size:18px;line-height:1.15}
+.top4 small{font-weight:600;font-size:14px}
+@media(max-width:599px){.top4 button:last-child{grid-column:1/-1;min-height:84px}}
+@media(min-width:600px){.top4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#find{width:100%;border:1.5px solid var(--line);background:var(--up);border-radius:14px;min-height:48px;padding:0 14px;font-size:16px}
+.list{margin-top:8px}.list>div{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.list .go{flex:1;text-align:left;padding:11px 0}.list .ko{font-size:22px;display:block}.list small{font-size:14.5px;color:var(--mut);display:block;line-height:1.35}
+.spk{flex:0 0 44px;width:44px;border-radius:50%;background:var(--up);display:grid;place-items:center}.spk svg{width:20px;fill:currentColor}
+</style>
+<h1>Explore</h1><p class="mut">Pick a topic to start a feed on it, or search every phrase.</p>
+<div class="top4" id="topics"></div>
+<h2><label for="find">Phrasebook</label></h2>
+<input id="find" type="search" placeholder="water, spicy, 카드…" autocomplete="off">
+<div class="list" id="found"></div>
+</div></div>
+
+<div class="view" id="practice" hidden><div class="page" id="ppage">
+<style>
+.due{background:#cf2e1b;color:#fff;border-radius:20px;padding:20px;margin-top:16px;display:grid;gap:12px;justify-items:start}.due strong{font-size:52px;line-height:1;font-weight:800}.due button{background:#fff;color:#8f1a0c;border-radius:99px;padding:0 20px;font-weight:600}
+.modes{display:grid;gap:0}.modes button{display:grid;text-align:left;padding:14px 0;border-bottom:1px solid var(--line)}.modes b{font-size:18px}.modes small{font-size:15px;color:var(--mut)}
+#session{max-width:620px;margin:auto;height:100%;display:flex;flex-direction:column}
+#session .card{height:auto;flex:1;width:100%;min-height:0}.bar{display:flex;align-items:center;gap:12px;padding:max(8px,env(safe-area-inset-top)) 16px 0}.bar div{flex:1;height:6px;background:var(--line);border-radius:9px}.bar i{display:block;height:100%;background:var(--red);border-radius:9px;transition:width .25s}
+.score{padding:40px 16px;text-align:center;display:grid;gap:14px;justify-items:center;margin:auto}.score strong{font-size:64px;line-height:1}
+</style>
+<h1>Practice</h1><p class="mut">Cards return after 10 minutes, then hours, then days, as long as you keep getting them right.</p>
+<div class="due"><strong id="duen">0</strong><span id="duet"></span><button data-go="due">Start review</button></div>
+<h2>Drills</h2>
+<div class="modes">
+<button data-go="speak"><b>Speak</b><small>See the English, say it aloud, then compare with the recording</small></button>
+<button data-go="listen"><b>Listen</b><small>Hear a sentence and pick what it means</small></button>
+<button data-go="read"><b>Read</b><small>Korean only, no sound guide</small></button>
+<button data-go="hear"><b>What did they say?</b><small>The questions staff ask you</small></button>
+<button data-go="price"><b>Prices</b><small>Hear an amount in won and pick the number</small></button>
+</div></div><div id="session" hidden></div></div>
+
+<div class="view" id="order" hidden><div class="page" style="padding-bottom:0">
+<style>
+.board{background:#0b4a2c;color:#fff;border-radius:18px;padding:6px 16px 16px;margin-top:14px}
+.board h3{font-size:26px;color:#ffcd1c;margin:16px 0 2px;display:flex;gap:10px;align-items:baseline}.board h3 small{font:600 14px 'Gothic A1',sans-serif;color:#cfe5d8}
+.it{border-bottom:1px solid #ffffff2e;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px}
+.it .nm{text-align:left;display:flex;gap:10px;align-items:baseline;padding:8px 0;font-size:16px}.it .ko{font-size:24px}.it .nm span:last-child{margin-left:auto;font-variant-numeric:tabular-nums}
+.it .x{grid-column:1/-1;font-size:15px;padding:0 0 10px;color:#e2f0e8;line-height:1.4}.it .x b{color:#fff}
+.cnt{display:flex;align-items:center;gap:2px}.cnt button{width:44px;border-radius:50%;font-size:22px;background:#ffffff1f;line-height:1}.cnt span{width:22px;text-align:center;font-weight:800}
+.tick{position:sticky;bottom:0;background:var(--bg);padding:12px 0 14px;margin-top:14px;border-top:2px solid var(--ink)}
+.tick .ko{font-size:24px}.tick .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tick small{font-size:14.5px;display:block;color:var(--mut)}
+.show{position:fixed;inset:0;z-index:9;background:#fff;color:#111;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:24px;overflow:auto}.show .ko{font-size:clamp(34px,10vw,64px)}
+</style>
+<h1>Order from a menu</h1><p class="mut">Read the Korean first, then tap a dish to check yourself. Add dishes to build the sentence. Sample menu and prices.</p>
+<div class="board" id="board"></div>
+<div class="tick" id="tick" aria-live="polite"></div></div></div>
+
+<div class="view" id="you" hidden><div class="page">
+<style>
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}.nums div{background:var(--up);border-radius:16px;padding:14px}.nums strong{display:block;font-size:34px;line-height:1.1}.nums span{font-size:14.5px;color:var(--mut)}
+.prog{display:grid;grid-template-columns:9.5em 1fr 3.4em;gap:10px;align-items:center;padding:7px 0;font-size:15px}.prog div{height:14px;border-radius:4px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%}.prog span:last-child{text-align:right;color:var(--mut)}
+.set{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}.set span{flex:1}.set input{width:24px;height:24px;accent-color:var(--red)}
+</style>
+<h1>You</h1><p class="mut" id="sync">Progress is saved in this browser.</p>
+<div class="nums" id="nums"></div><h2>By topic</h2><div id="progs"></div>
+<h2>Saved</h2><div class="list" id="saved"></div>
+<h2>Settings</h2>
+<label class="set" for="s-rr"><span>Show sound guide (romanised Korean)</span><input type="checkbox" id="s-rr"></label>
+<label class="set" for="s-auto"><span>Play audio when a card appears</span><input type="checkbox" id="s-auto"></label>
+<div class="set"><span>Start again from zero</span><button class="ghost" id="reset">Reset progress</button></div>
+<h2>Move progress to another device</h2>
+<p class="mut">Copy a code here, then paste it into Kscroll on the other device. The newer result for each card is kept.</p>
+<textarea id="pbox" rows="2" aria-label="Progress code" placeholder="Paste a progress code" autocomplete="off" spellcheck="false" style="width:100%;margin:10px 0;border:1.5px solid var(--line);background:var(--up);color:inherit;border-radius:14px;padding:12px;font:inherit"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill" id="copyp">Copy my progress</button><button class="ghost" id="addp">Add progress</button></div><p id="pmsg" aria-live="polite" style="margin-top:8px"></p>
+<p class="mut" style="font-size:14.5px;margin-top:20px">Voices are synthetic (Supertonic 3). Sound guides are simplified to match what you hear, so they can differ from street-sign spelling.</p>
+<p style="margin-top:12px"><claude-share></claude-share></p>
+</div></div>
+</main>
+
+<style>
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);background:var(--bg)}
+nav button{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;color:var(--mut);min-height:56px;position:relative}nav button[aria-current]{color:var(--ink);font-weight:600}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}nav button[aria-current] svg{stroke:var(--red)}
+nav em{position:absolute;top:4px;left:calc(50% + 7px);background:var(--red);color:var(--on);font:600 13px/18px 'Gothic A1',sans-serif;border-radius:9px;padding:0 5px}
+</style>
+<nav aria-label="Main">
+<button data-v="feed"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 9h6M9 13h4"/></svg>Discover</button>
+<button data-v="explore"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Explore</button>
+<button data-v="practice"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg>Practice<em id="badge" hidden></em></button>
+<button data-v="order"><svg viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>Order</button>
+<button data-v="you"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-6 8-6s7 1 8 6"/></svg>You</button>
+</nav>
+<script src="art.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>

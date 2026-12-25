@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Kscroll",
+  "short_name": "Kscroll",
+  "description": "A swipeable feed for learning tourist Korean: ordering food and drinks, greetings and reading Hangul.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#cf2e1b",
+  "theme_color": "#cf2e1b",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
