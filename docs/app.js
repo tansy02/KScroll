@@ -8,7 +8,7 @@ const SPK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 5V4
 
 /* ---------- saved state: this browser first, then the account copy ---------- */
 const KEY = 'koreanscroll.v1';
-let S = { cards: {}, saved: {}, set: { rr: true, auto: false, t: 0 }, days: {}, wiped: 0 };
+let S = { cards: {}, saved: {}, set: { rr: true, auto: false, t: 0 }, days: {}, wiped: 0, read: { j: {}, l: {} } };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.cards) S = { ...S, ...o, set: { ...S.set, ...o.set } }; } catch (e) {}
 let doc = null, timer = 0;
 const plain = () => JSON.parse(JSON.stringify(S));
@@ -24,7 +24,12 @@ function merge(o) {
     for (const [k, c] of Object.entries(src.cards || {})) if (c.t > w && (!out[k] || c.t >= out[k].t)) out[k] = { ...c };
     for (const [k, c] of Object.entries(src.saved || {})) if (!sv[k] || c.t >= sv[k].t) sv[k] = { ...c };
   }
-  S = { cards: out, saved: sv, set: (o.set && (o.set.t || 0) > (S.set.t || 0)) ? { ...S.set, ...o.set } : S.set, days: { ...(o.days || {}), ...S.days }, wiped: w };
+  const rd = { j: {}, l: {} };
+  for (const src of [o.read, S.read]) if (src) {
+    for (const [k, c] of Object.entries(src.j || {})) if (c.t > w && (!rd.j[k] || c.t >= rd.j[k].t)) rd.j[k] = { ...c };
+    for (const [k, t] of Object.entries(src.l || {})) if (t > w) rd.l[k] = Math.max(t, rd.l[k] || 0);
+  }
+  S = { read: rd, cards: out, saved: sv, set: (o.set && (o.set.t || 0) > (S.set.t || 0)) ? { ...S.set, ...o.set } : S.set, days: { ...(o.days || {}), ...S.days }, wiped: w };
 }
 async function connect() {
   if (!window.claude || !claude.use) return;
@@ -37,7 +42,7 @@ async function connect() {
     if (snap.metadata && snap.metadata.fromCache) return;
     if (snap.exists) merge(snap.data());
     doc = d; $('sync').textContent = 'Progress is saved to your account, so it follows you between phone and laptop.';
-    persist(); paint();
+    persist(); paint(); K.readHome();
   } catch (e) {}
 }
 
@@ -170,7 +175,7 @@ const feed = $('feed'); let topic = null, shown = new Set(), step = 0, pend = []
 function nextItem() {
   step++;
   if (pend.length && pend[0][1] <= step) { const id = pend.shift()[0]; return makeCheck(id, modeFor(id)); }
-  const fresh = ORDER.filter(id => !shown.has(id) && (!topic || get(id).t === topic) && (topic || !S.cards[id]));
+  const fresh = (S.set.first !== false ? ORDER.filter(id => get(id).t === 'hangul').concat(ORDER.filter(id => get(id).t !== 'hangul')) : ORDER).filter(id => !shown.has(id) && (!topic || get(id).t === topic) && (topic || !S.cards[id]));
   const late = due().filter(id => !shown.has('r' + id) && (!topic || get(id).t === topic));
   if (late.length && (step % 4 === 0 || !fresh.length)) { shown.add('r' + late[0]); return makeCheck(late[0], modeFor(late[0])); }
   if (fresh.length) { shown.add(fresh[0]); pend.push([fresh[0], step + 3]); return get(fresh[0]); }
@@ -249,12 +254,12 @@ function paint() {
 }
 
 /* ---------- navigation and taps ---------- */
-const VIEWS = ['feed', 'explore', 'practice', 'order', 'you']; let cur = '', feedTop = 0;
+const VIEWS = ['feed', 'read', 'explore', 'practice', 'order', 'you']; let cur = '', feedTop = 0;
 function go(v, quiet) {
   if (!VIEWS.includes(v)) v = 'feed'; if (v === cur) { if (v === 'feed' && topic && !quiet) startFeed(); return; }
   if (cur === 'feed') feedTop = feed.scrollTop; cur = v; run++; au.pause(); VIEWS.forEach(x => { $(x).hidden = x !== v; });
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === v ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  if (v !== 'feed') paint(); else feed.scrollTop = feedTop; if (!quiet) location.hash = v;
+  if (v !== 'feed') paint(); if (v === 'read') K.readHome(); if (v === 'feed') feed.scrollTop = feedTop; if (!quiet) location.hash = v;
 }
 addEventListener('hashchange', () => go(location.hash.slice(1), true));
 document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.v); });
@@ -292,9 +297,12 @@ document.addEventListener('click', e => {
     const num = x => typeof x === 'number' && isFinite(x), cards = {}, saved = {}, days = {};
     ORDER.forEach(k => { const c = o.cards[k], v = o.saved && o.saved[k]; if (c && num(c.b) && num(c.due) && num(c.t)) cards[k] = { b: Math.max(0, Math.min(4, c.b | 0)), due: c.due, t: c.t }; if (v && num(v.t)) saved[k] = { on: !!v.on, t: v.t }; });
     Object.keys(o.days || {}).forEach(d => { if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(d)) days[d] = 1; });
-    S.wiped = 0; merge({ cards, saved, days }); persist(); paint(); startFeed(); $('pbox').value = ''; $('pmsg').textContent = 'Added progress for ' + Object.keys(cards).length + ' cards.';
+    const read = { j: {}, l: {} }, or = o.read || {};
+    for (const [k, c] of Object.entries(or.j || {})) if (JAMO[k] && c && num(c.b) && num(c.t)) read.j[k] = { b: Math.max(0, Math.min(5, c.b | 0)), n: num(c.n) ? c.n : 0, t: c.t };
+    COURSE.forEach(l => { if (or.l && num(or.l[l.id])) read.l[l.id] = or.l[l.id]; });
+    S.wiped = 0; merge({ cards, saved, days, read }); persist(); paint(); startFeed(); $('pbox').value = ''; $('pmsg').textContent = 'Added progress for ' + Object.keys(cards).length + ' cards and ' + Object.keys(read.l).length + ' reading lessons.';
   }
-  else if (b.id === 'reset') { if (b.dataset.sure) { S = { ...S, cards: {}, days: {}, wiped: Date.now() }; persist(); paint(); startFeed(); b.textContent = 'Progress cleared'; delete b.dataset.sure; } else { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Reset progress'; } }, 4000); } }
+  else if (b.id === 'reset') { if (b.dataset.sure) { S = { ...S, cards: {}, days: {}, read: { j: {}, l: {} }, wiped: Date.now() }; persist(); paint(); startFeed(); b.textContent = 'Progress cleared'; delete b.dataset.sure; } else { b.dataset.sure = 1; b.textContent = 'Tap again to erase'; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = 'Reset progress'; } }, 4000); } }
 });
 $('find').addEventListener('input', find);
 for (const k of ['rr', 'auto']) $('s-' + k).addEventListener('change', e => { S.set[k] = e.target.checked; S.set.t = Date.now(); persist(); if (k === 'rr') startFeed(topic); paint(); });
@@ -303,5 +311,7 @@ addEventListener('keydown', e => {
   if (cur !== 'feed' || e.target.matches('input') || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
   e.preventDefault(); feed.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * feed.clientHeight, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 });
+window.K = { $, esc, shuffle, speak, wait, persist, split, get S() { return S; }, readHome() {}, stop() { run++; au.pause(); }, today() { S.days[dayKey()] = 1; },
+  setting(k, v) { S.set[k] = v; S.set.t = Date.now(); persist(); startFeed(topic); } };
 go(location.hash.slice(1) || 'feed', true); startFeed(); badge(); setInterval(badge, 30000); connect();
 }

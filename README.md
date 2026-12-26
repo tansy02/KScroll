@@ -1,6 +1,6 @@
 # Kscroll
 
-A swipeable feed for learning to read and speak tourist Korean: ordering food and drinks, cafés, paying, greetings, getting around and reading Hangul. Same idea as [QuantScroll](https://github.com/tansy02/QuantScroll), different subject.
+A swipeable feed for learning to read and speak tourist Korean: ordering food and drinks, cafés, paying, greetings, getting around and reading Hangul from zero. Same idea as [QuantScroll](https://github.com/tansy02/QuantScroll), different subject.
 
 **Open it:** https://tansy02.github.io/KScroll/
 
@@ -17,6 +17,7 @@ Open it once while online. After that it works offline, audio included.
 | Tab | What it does |
 |---|---|
 | Discover | 48 cards. Phrase cards have Say, Read (split any block into letters), Swap and Reply. Quick checks follow a few cards later |
+| Read | 12-lesson Hangul course: hear, watch and trace each letter, then read blocks and menu words. Letter chart, block builder and weakest-first review |
 | Explore | Topics and a searchable phrasebook |
 | Practice | Spaced review, plus speaking, listening, reading, staff-question and price drills |
 | Order | A sample Korean menu that builds your order as a sentence, plays it, or shows it to staff |

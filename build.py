@@ -23,9 +23,9 @@ sub(r'<link rel="stylesheet" href="https://fonts[^>]*>\n', '''<meta name="mobile
 </style>
 ''')
 h = h.replace("'Do Hyeon','Gothic A1',", "'Do Hyeon','Do Hyeon K','Gothic A1','Gothic A1 K',").replace("'Gothic A1','Apple", "'Gothic A1','Gothic A1 K','Apple")
-sub(r'<script src="app.js"></script>', '<script src="app.js"></script><script src="pwa.js"></script>')
+sub(r'<script src="read.js"></script>', '<script src="read.js"></script><script src="pwa.js"></script>')
 (out / 'index.html').write_text(h, 'utf8')
-for f in ['app.js', 'art.js', 'data.js', 'pwa.js', 'audio.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']: shutil.copy(src / f, out / f)
+for f in ['app.js', 'art.js', 'data.js', 'course.js', 'read.js', 'pwa.js', 'audio.json', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png']: shutil.copy(src / f, out / f)
 (out / 'art.js').write_text((src / 'art.js').read_text('utf8').replace('font-family="Do Hyeon"', 'font-family="Do Hyeon, Do Hyeon K"'), 'utf8')
 shutil.copytree(src / 'fonts', out / 'fonts'); (out / '.nojekyll').touch()
 files = sorted(p for p in out.rglob('*') if p.is_file() and p.suffix != '.txt' and p.name != '.nojekyll')
