@@ -86,4 +86,4 @@ const COURSE = [
     words: [['얼음', 'eo-reum', 'ice'], ['있어요', 'i-sseo-yo', 'there is, I have'], ['맛있어요', 'ma-si-sseo-yo', 'it’s delicious'], ['할인', 'ha-rin', 'discount'], ['없어요', 'eop-sseo-yo', 'there isn’t any'], ['한국어', 'han-gu-geo', 'Korean language'], ['음악', 'eu-mak', 'music']] }
 ];
 // letters whose recording was checked by speech recognition, so they can be used in listening questions
-const CLEAR = '가나다라마바사아자차카타파하까따빠싸짜어오우으이애에야여요유예얘와워외위왜웨의';
+const CLEAR = '가나다라마바사아자차파하까따빠싸어오우으애에야여요유예얘와워외위왜웨의';
